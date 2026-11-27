@@ -61,6 +61,30 @@
   var hiddenPause = false;
   var fadeRaf = 0;
 
+  /* Small public API so a page (the invitation's loading screen) can find out
+     whether the browser allowed autoplay, and start the music from a tap.
+     state: "pending" | "playing" | "blocked" (needs a tap) | "off" (visitor
+     muted it) | "error" (file can't play) */
+  var api = (window.weddingMusic = {
+    state: userOff ? "off" : "pending",
+    _waiting: [],
+    whenKnown: function (cb) {
+      if (api.state !== "pending") cb(api.state);
+      else api._waiting.push(cb);
+    },
+    start: function () {
+      userOff = false;
+      write("localStorage", KEY_OFF, "0");
+      tryPlay();
+    },
+  });
+  function setState(s) {
+    api.state = s;
+    api._waiting.splice(0).forEach(function (cb) {
+      cb(s);
+    });
+  }
+
   function fadeTo(target, ms) {
     cancelAnimationFrame(fadeRaf);
     var from = audio.volume;
@@ -83,6 +107,7 @@
     "box-shadow:0 10px 24px -8px rgba(83,27,44,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);" +
     "transition:transform .25s ease,background .25s ease;-webkit-tap-highlight-color:transparent;}" +
     ".music-btn:hover{transform:scale(1.07);background:#fff;}" +
+    "body.loading .music-btn,body.loading .music-hint{opacity:0;pointer-events:none;}" +
     ".music-btn:focus-visible{outline:2px solid #946C1C;outline-offset:3px;}" +
     ".music-btn svg{width:20px;height:20px;display:block;}" +
     ".music-btn .eq{display:none;align-items:flex-end;gap:2.5px;height:16px;}" +
@@ -131,7 +156,14 @@
   }
 
   /* ---------- starting / blocked-autoplay handling ---------- */
-  var gestureEvents = ["pointerdown", "touchend", "keydown", "click"];
+  var gestureEvents = [
+    "pointerdown",
+    "pointerup",
+    "mousedown",
+    "touchend",
+    "keydown",
+    "click",
+  ];
   var hintTimer = 0;
 
   function armGestureStart() {
@@ -141,7 +173,9 @@
     btn.classList.add("blocked");
     clearTimeout(hintTimer);
     hintTimer = setTimeout(function () {
-      if (!userOff && audio.paused) hint.classList.add("show");
+      // the invitation's loading screen has its own "Tap to enter" prompt
+      var loading = document.body.classList.contains("loading");
+      if (!userOff && audio.paused && !loading) hint.classList.add("show");
     }, 1200);
   }
   function disarmGestureStart() {
@@ -164,6 +198,7 @@
       p = audio.play();
     } catch (e) {
       armGestureStart();
+      setState("blocked");
       return;
     }
     if (p && typeof p.then === "function") {
@@ -172,17 +207,26 @@
           disarmGestureStart();
           fadeTo(VOLUME, FADE_IN_MS);
           render();
+          setState("playing");
         },
-        function () {
+        function (err) {
+          if (err && err.name && err.name !== "NotAllowedError") {
+            // not an autoplay block (e.g. the file can't be decoded) — don't nag
+            render();
+            setState("error");
+            return;
+          }
           // autoplay blocked — wait for the first tap / click / key press
           armGestureStart();
           render();
+          setState("blocked");
         },
       );
     } else {
       disarmGestureStart();
       fadeTo(VOLUME, FADE_IN_MS);
       render();
+      setState("playing");
     }
   }
 
@@ -234,6 +278,10 @@
     document.body.appendChild(hint);
     render();
     if (!userOff) tryPlay();
+    // never leave a page waiting on us
+    setTimeout(function () {
+      if (api.state === "pending") setState("error");
+    }, 3000);
   }
   if (document.body) init();
   else document.addEventListener("DOMContentLoaded", init);

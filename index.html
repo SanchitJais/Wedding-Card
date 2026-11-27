@@ -174,6 +174,60 @@
         letter-spacing: 0.4em;
         color: var(--ink-soft);
       }
+      .loader-enter {
+        padding: 15px 38px;
+        background: var(--wine);
+        color: #fff3e2;
+        border: 0;
+        border-radius: 100px;
+        font-family: var(--sans);
+        font-size: 0.66rem;
+        font-weight: 600;
+        letter-spacing: 0.32em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 0 16px 34px -14px rgba(122, 42, 65, 0.6);
+        animation:
+          enterIn 0.7s ease both,
+          enterPulse 2.2s ease-in-out 0.7s infinite;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .loader-enter[hidden] {
+        display: none;
+      }
+      .loader-enter:hover,
+      .loader-enter:focus-visible {
+        background: var(--wine-deep);
+        outline: none;
+      }
+      @keyframes enterIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes enterPulse {
+        0%,
+        100% {
+          box-shadow:
+            0 16px 34px -14px rgba(122, 42, 65, 0.6),
+            0 0 0 0 rgba(190, 151, 47, 0.45);
+        }
+        50% {
+          box-shadow:
+            0 16px 34px -14px rgba(122, 42, 65, 0.6),
+            0 0 0 12px rgba(190, 151, 47, 0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .loader-enter {
+          animation: none;
+        }
+      }
 
       /* ========== SCROLLY HERO ========== */
       .reveal-hero {
@@ -330,8 +384,24 @@
         font-size: 0.58rem;
         letter-spacing: 0.45em;
         text-transform: uppercase;
-        pointer-events: none;
+        /* pressable: starts the slow auto-scroll (see AUTO-SCROLL script) */
+        pointer-events: auto;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        padding: 14px 26px 6px;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 0.3s ease;
         will-change: opacity;
+      }
+      .scroll-cue:hover,
+      .scroll-cue:focus-visible {
+        color: var(--gold-light);
+      }
+      .scroll-cue:focus-visible {
+        outline: 1px solid rgba(232, 206, 138, 0.7);
+        outline-offset: 4px;
+        border-radius: 8px;
       }
       .scroll-cue .ln {
         width: 1px;
@@ -1038,13 +1108,6 @@
         clip-path: ellipse(50% 50% at 50% 50%);
       }
 
-      /* gold motif (no photo yet) — sits centred on the same blush backdrop as the illustrations */
-      .ev-photo.ev-photo-motif {
-        object-fit: contain;
-        background: #fae3dc;
-        padding: 3%;
-      }
-
       /* text body below the frame */
       .ev-body {
         padding: 14px 16px 6px;
@@ -1579,6 +1642,10 @@
       <div class="loader-names">Suman<span>weds</span>Sonali</div>
       <div class="loader-bar"><i id="loadBar"></i></div>
       <div class="loader-pct" id="loadPct">0%</div>
+      <!-- shown only when the browser blocks sound autoplay: the tap starts the music and opens the invitation -->
+      <button type="button" class="loader-enter" id="loaderEnter" hidden>
+        Tap to enter <span aria-hidden="true">&#9834;</span>
+      </button>
     </div>
 
     <!-- ===== SCROLLY HERO ===== -->
@@ -1605,10 +1672,15 @@
             ><span>Mithila Utsav Bhavan, Supaul</span>
           </div>
         </div>
-        <div class="scroll-cue" id="scrollCue">
+        <button
+          type="button"
+          class="scroll-cue"
+          id="scrollCue"
+          aria-label="Scroll down slowly"
+        >
           Scroll
           <div class="ln"></div>
-        </div>
+        </button>
       </div>
     </section>
 
@@ -1843,10 +1915,7 @@
           <div class="ev-row reveal">
             <a class="ev" href="events/matkor.html">
               <span class="ev-arch"
-                ><img
-                  class="ev-photo ev-photo-motif"
-                  src="assets/gfx/ganeshji.png"
-                  alt=""
+                ><img class="ev-photo" src="assets/gfx/matkor-home.jpg" alt=""
               /></span>
               <div class="ev-body">
                 <div class="ev-time">5:00 PM onwards</div>
@@ -1865,10 +1934,7 @@
           <div class="ev-row right reveal">
             <a class="ev" href="events/hanuman.html">
               <span class="ev-arch"
-                ><img
-                  class="ev-photo ev-photo-motif"
-                  src="assets/gfx/ganeshji.png"
-                  alt=""
+                ><img class="ev-photo" src="assets/gfx/hanuman-home.jpg" alt=""
               /></span>
               <div class="ev-body">
                 <div class="ev-time">11:00 AM onwards</div>
@@ -2001,27 +2067,6 @@
             </p>
             <span class="know-cue">View details →</span> 
           </a>
-          <a class="know-item know-link reveal" href="events/visa.html"
-            ><div class="k-ic">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="4" y="3" width="16" height="18" rx="2.5" />
-                <circle cx="12" cy="9.5" r="2.6" />
-                <path d="M8.5 16.5a3.5 3.5 0 0 1 7 0" />
-              </svg>
-            </div>
-            <h4>Visa &amp; Vaccinations</h4>
-            <p>
-              What international guests need to enter India, plus health advice
-              before you fly. <span class="know-cue">View details →</span>
-            </p></a
-          >
         </div>
 
         <div class="venue-line reveal">
@@ -2148,6 +2193,8 @@
           hMeta.style.opacity = lerp(p, 0.58, 0.74) * fade;
 
           scrollCue.style.opacity = 1 - lerp(p, 0.02, 0.1);
+          // once it has faded away it must not stay clickable
+          scrollCue.style.pointerEvents = p < 0.08 ? "auto" : "none";
           veil.style.opacity = lerp(p, 0.8, 0.985);
         }
 
@@ -2207,7 +2254,48 @@
           update();
           parallax();
         }
+        /* All frames are loaded. If the browser let the music autoplay (or the
+           visitor had muted it) just open the invitation. If it blocked sound —
+           the usual case — ask for one tap: that tap is the permission the
+           browser needs, so it starts the music and opens the invitation. */
+        let entering = false;
+        const enterBtn = document.getElementById("loaderEnter");
+        // music.js is deferred, so on a fast load it may not have registered yet
+        function withMusic(cb) {
+          if (window.weddingMusic || !document.querySelector('script[src*="music.js"]'))
+            return cb(window.weddingMusic);
+          let tries = 0;
+          (function check() {
+            if (window.weddingMusic || tries++ > 50) cb(window.weddingMusic);
+            else setTimeout(check, 50);
+          })();
+        }
         function finishLoading() {
+          if (ready || entering) return;
+          entering = true;
+          withMusic(afterMusicKnown);
+        }
+        function afterMusicKnown(music) {
+          if (!music || !enterBtn) return enter();
+          music.whenKnown(function (state) {
+            if (state !== "blocked") return enter();
+            loadPct.style.display = "none";
+            enterBtn.hidden = false;
+            try {
+              enterBtn.focus({ preventScroll: true });
+            } catch (e) {}
+            enterBtn.addEventListener(
+              "click",
+              function () {
+                music.start();
+                enter();
+              },
+              { once: true },
+            );
+          });
+        }
+        function enter() {
+          if (ready) return;
           ready = true;
           sizeCanvas();
           drawFrame(0, true);
@@ -2313,6 +2401,97 @@
         }
         tick();
         setInterval(tick, 1000);
+      })();
+
+      /* ===================== AUTO-SCROLL (the "Scroll" cue) ===================== */
+      /* Press the cue on the first screen and the page glides down slowly through
+         the opening gates, landing on the countdown. Any wheel / touch / key press
+         (or pressing the cue again) hands control straight back to the visitor. */
+      (function () {
+        const cue = document.getElementById("scrollCue");
+        const hero = document.getElementById("revealHero");
+        if (!cue || !hero) return;
+
+        const SPEED = 125; // px per second — slow and steady
+        const EASE_IN_S = 1.4; // gentle start
+        const EASE_OUT_PX = 300; // gentle landing
+        let raf = 0,
+          running = false,
+          y = 0,
+          last = 0,
+          startT = 0,
+          goal = 0;
+
+        // native scroll with an explicit "instant" so the page-wide
+        // `scroll-behavior: smooth` can't re-ease every frame; Lenis follows the
+        // native position on its own, so this works with or without it
+        function setY(v) {
+          window.scrollTo({ top: v, left: 0, behavior: "instant" });
+        }
+
+        function stop() {
+          if (!running) return;
+          running = false;
+          cancelAnimationFrame(raf);
+          ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) =>
+            window.removeEventListener(ev, onUserInput, true),
+          );
+        }
+        function onUserInput(e) {
+          if (e.type === "keydown" && e.repeat) return;
+          // the music button doesn't cancel the glide, and a second press on the
+          // cue itself is handled by its own click (stop), not restarted here
+          if (
+            e.target &&
+            e.target.closest &&
+            e.target.closest(".music-btn, .scroll-cue")
+          )
+            return;
+          stop();
+        }
+
+        function step(now) {
+          if (!running) return;
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          const sinceStart = (now - startT) / 1000;
+          const remaining = goal - y;
+          if (remaining <= 0.5) {
+            setY(goal);
+            stop();
+            return;
+          }
+          const easeIn = Math.min(1, sinceStart / EASE_IN_S);
+          const easeOut = Math.max(0.3, Math.min(1, remaining / EASE_OUT_PX));
+          y += SPEED * dt * easeIn * easeOut;
+          setY(Math.min(y, goal));
+          raf = requestAnimationFrame(step);
+        }
+
+        function start() {
+          // land a little past the end of the hero so the countdown is coming into view
+          goal =
+            hero.getBoundingClientRect().top +
+            window.scrollY +
+            hero.offsetHeight -
+            window.innerHeight * 0.6;
+          y = window.scrollY;
+          if (goal - y < 4) return;
+          running = true;
+          last = startT = performance.now();
+          ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) =>
+            window.addEventListener(ev, onUserInput, {
+              capture: true,
+              passive: true,
+            }),
+          );
+          raf = requestAnimationFrame(step);
+        }
+
+        cue.addEventListener("click", function () {
+          if (running) stop();
+          else start();
+        });
       })();
 
       /* ===================== SCROLL ROSE ===================== */
