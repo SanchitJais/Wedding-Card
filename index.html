@@ -378,34 +378,21 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 10px;
-        color: rgba(255, 255, 255, 0.85);
+        gap: 14px;
+        color: rgba(255, 255, 255, 0.95);
         font-family: var(--sans);
-        font-size: 0.58rem;
-        letter-spacing: 0.45em;
+        font-size: clamp(0.95rem, 2.4vw, 1.3rem);
+        font-weight: 600;
+        letter-spacing: 0.4em;
+        padding-left: 0.4em; /* balances the trailing letter-spacing so it stays centred */
         text-transform: uppercase;
-        /* pressable: starts the slow auto-scroll (see AUTO-SCROLL script) */
-        pointer-events: auto;
-        cursor: pointer;
-        background: none;
-        border: 0;
-        padding: 14px 26px 6px;
-        -webkit-tap-highlight-color: transparent;
-        transition: color 0.3s ease;
+        text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+        pointer-events: none;
         will-change: opacity;
       }
-      .scroll-cue:hover,
-      .scroll-cue:focus-visible {
-        color: var(--gold-light);
-      }
-      .scroll-cue:focus-visible {
-        outline: 1px solid rgba(232, 206, 138, 0.7);
-        outline-offset: 4px;
-        border-radius: 8px;
-      }
       .scroll-cue .ln {
-        width: 1px;
-        height: 46px;
+        width: 1.5px;
+        height: 64px;
         background: linear-gradient(
           180deg,
           rgba(255, 255, 255, 0.9),
@@ -417,23 +404,23 @@
       .scroll-cue .ln::after {
         content: "";
         position: absolute;
-        top: -18px;
+        top: -24px;
         left: 0;
         width: 100%;
-        height: 18px;
+        height: 24px;
         background: linear-gradient(180deg, transparent, var(--gold-light));
         animation: cueDot 2.2s ease-in-out infinite;
       }
       @keyframes cueDot {
         0% {
-          top: -18px;
+          top: -24px;
           opacity: 0;
         }
         30% {
           opacity: 1;
         }
         100% {
-          top: 46px;
+          top: 64px;
           opacity: 0;
         }
       }
@@ -1672,15 +1659,10 @@
             ><span>Mithila Utsav Bhavan, Supaul</span>
           </div>
         </div>
-        <button
-          type="button"
-          class="scroll-cue"
-          id="scrollCue"
-          aria-label="Scroll down slowly"
-        >
+        <div class="scroll-cue" id="scrollCue">
           Scroll
           <div class="ln"></div>
-        </button>
+        </div>
       </div>
     </section>
 
@@ -2193,8 +2175,6 @@
           hMeta.style.opacity = lerp(p, 0.58, 0.74) * fade;
 
           scrollCue.style.opacity = 1 - lerp(p, 0.02, 0.1);
-          // once it has faded away it must not stay clickable
-          scrollCue.style.pointerEvents = p < 0.08 ? "auto" : "none";
           veil.style.opacity = lerp(p, 0.8, 0.985);
         }
 
@@ -2401,108 +2381,6 @@
         }
         tick();
         setInterval(tick, 1000);
-      })();
-
-      /* ===================== AUTO-SCROLL (the "Scroll" cue) ===================== */
-      /* Press the cue on the first screen and the page glides down slowly through
-         the opening gates, landing on the countdown. Pressing the cue again does
-         nothing (it keeps gliding); any scroll / touch / key press elsewhere hands
-         control straight back to the visitor. */
-      (function () {
-        const cue = document.getElementById("scrollCue");
-        const hero = document.getElementById("revealHero");
-        if (!cue || !hero) return;
-
-        const SPEED = 140; // px per second — slow and steady
-        const EASE_IN_S = 0.5; // quick, gentle start so the press visibly "takes"
-        const EASE_OUT_PX = 300; // gentle landing
-        let raf = 0,
-          running = false,
-          y = 0,
-          last = 0,
-          startT = 0,
-          goal = 0;
-
-        // native scroll with an explicit "instant" so the page-wide
-        // `scroll-behavior: smooth` can't re-ease every frame; Lenis follows the
-        // native position on its own, so this works with or without it
-        function setY(v) {
-          try {
-            window.scrollTo({ top: v, left: 0, behavior: "instant" });
-          } catch (e) {
-            // older browsers that don't know "instant": switch the CSS easing off for the call
-            const root = document.documentElement;
-            const prev = root.style.scrollBehavior;
-            root.style.scrollBehavior = "auto";
-            window.scrollTo(0, v);
-            root.style.scrollBehavior = prev;
-          }
-        }
-
-        function stop() {
-          if (!running) return;
-          running = false;
-          cancelAnimationFrame(raf);
-          ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) =>
-            window.removeEventListener(ev, onUserInput, true),
-          );
-        }
-        function onUserInput(e) {
-          if (e.type === "keydown" && e.repeat) return;
-          // ignore the tiny wheel events a resting trackpad finger can send
-          if (e.type === "wheel" && Math.abs(e.deltaY) + Math.abs(e.deltaX) < 2)
-            return;
-          // pressing the music button, or the cue itself (e.g. a second press
-          // because the start looked slow), must not cancel the glide — but a
-          // key press always does, even if the cue still has focus
-          const t = e.target && e.target.closest ? e.target : null;
-          if (t && t.closest(".music-btn")) return;
-          if (t && e.type !== "keydown" && t.closest(".scroll-cue")) return;
-          stop();
-        }
-
-        function step(now) {
-          if (!running) return;
-          const dt = Math.min(0.05, (now - last) / 1000);
-          last = now;
-          const sinceStart = (now - startT) / 1000;
-          const remaining = goal - y;
-          if (remaining <= 0.5) {
-            setY(goal);
-            stop();
-            return;
-          }
-          const easeIn = Math.min(1, sinceStart / EASE_IN_S);
-          const easeOut = Math.max(0.3, Math.min(1, remaining / EASE_OUT_PX));
-          y += SPEED * dt * easeIn * easeOut;
-          setY(Math.min(y, goal));
-          raf = requestAnimationFrame(step);
-        }
-
-        function start() {
-          // land a little past the end of the hero so the countdown is coming into view
-          goal =
-            hero.getBoundingClientRect().top +
-            window.scrollY +
-            hero.offsetHeight -
-            window.innerHeight * 0.6;
-          y = window.scrollY;
-          if (goal - y < 4) return;
-          running = true;
-          cue.blur(); // so a later key press targets the page and can cancel the glide
-          last = startT = performance.now();
-          ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) =>
-            window.addEventListener(ev, onUserInput, {
-              capture: true,
-              passive: true,
-            }),
-          );
-          raf = requestAnimationFrame(step);
-        }
-
-        cue.addEventListener("click", function () {
-          if (!running) start();
-        });
       })();
 
       /* ===================== SCROLL ROSE ===================== */
