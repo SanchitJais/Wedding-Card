@@ -2405,15 +2405,16 @@
 
       /* ===================== AUTO-SCROLL (the "Scroll" cue) ===================== */
       /* Press the cue on the first screen and the page glides down slowly through
-         the opening gates, landing on the countdown. Any wheel / touch / key press
-         (or pressing the cue again) hands control straight back to the visitor. */
+         the opening gates, landing on the countdown. Pressing the cue again does
+         nothing (it keeps gliding); any scroll / touch / key press elsewhere hands
+         control straight back to the visitor. */
       (function () {
         const cue = document.getElementById("scrollCue");
         const hero = document.getElementById("revealHero");
         if (!cue || !hero) return;
 
-        const SPEED = 125; // px per second — slow and steady
-        const EASE_IN_S = 1.4; // gentle start
+        const SPEED = 140; // px per second — slow and steady
+        const EASE_IN_S = 0.5; // quick, gentle start so the press visibly "takes"
         const EASE_OUT_PX = 300; // gentle landing
         let raf = 0,
           running = false,
@@ -2426,7 +2427,16 @@
         // `scroll-behavior: smooth` can't re-ease every frame; Lenis follows the
         // native position on its own, so this works with or without it
         function setY(v) {
-          window.scrollTo({ top: v, left: 0, behavior: "instant" });
+          try {
+            window.scrollTo({ top: v, left: 0, behavior: "instant" });
+          } catch (e) {
+            // older browsers that don't know "instant": switch the CSS easing off for the call
+            const root = document.documentElement;
+            const prev = root.style.scrollBehavior;
+            root.style.scrollBehavior = "auto";
+            window.scrollTo(0, v);
+            root.style.scrollBehavior = prev;
+          }
         }
 
         function stop() {
@@ -2439,14 +2449,15 @@
         }
         function onUserInput(e) {
           if (e.type === "keydown" && e.repeat) return;
-          // the music button doesn't cancel the glide, and a second press on the
-          // cue itself is handled by its own click (stop), not restarted here
-          if (
-            e.target &&
-            e.target.closest &&
-            e.target.closest(".music-btn, .scroll-cue")
-          )
+          // ignore the tiny wheel events a resting trackpad finger can send
+          if (e.type === "wheel" && Math.abs(e.deltaY) + Math.abs(e.deltaX) < 2)
             return;
+          // pressing the music button, or the cue itself (e.g. a second press
+          // because the start looked slow), must not cancel the glide — but a
+          // key press always does, even if the cue still has focus
+          const t = e.target && e.target.closest ? e.target : null;
+          if (t && t.closest(".music-btn")) return;
+          if (t && e.type !== "keydown" && t.closest(".scroll-cue")) return;
           stop();
         }
 
@@ -2478,6 +2489,7 @@
           y = window.scrollY;
           if (goal - y < 4) return;
           running = true;
+          cue.blur(); // so a later key press targets the page and can cancel the glide
           last = startT = performance.now();
           ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) =>
             window.addEventListener(ev, onUserInput, {
@@ -2489,8 +2501,7 @@
         }
 
         cue.addEventListener("click", function () {
-          if (running) stop();
-          else start();
+          if (!running) start();
         });
       })();
 
